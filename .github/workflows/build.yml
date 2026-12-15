@@ -16,19 +16,27 @@ jobs:
           channel: stable
 
       - name: Extract project
+        id: project
         run: |
-          mkdir app
+          mkdir -p app
           unzip -o AlltagsPilot_Pro_Flutter_MVP.zip -d app
+          FILE=$(find app -name pubspec.yaml -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "pubspec.yaml not found!"
+            find app -maxdepth 4 -type f
+            exit 1
+          fi
+          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
-        working-directory: app
+        working-directory: ${{ steps.project.outputs.dir }}
         run: flutter pub get
 
       - name: Build APK
-        working-directory: app
+        working-directory: ${{ steps.project.outputs.dir }}
         run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
           name: AlltagsPilot-Pro-APK
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ steps.project.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
