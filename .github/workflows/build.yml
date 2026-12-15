@@ -19,7 +19,7 @@ jobs:
       - name: Extract source
         run: |
           mkdir -p source
-          unzip -o AlltagsPilot_Pro_Flutter_MVP.zip -d source
+          unzip -o AlltagsPilot_Pro_v3.zip -d source
           FILE=$(find source -name pubspec.yaml -print -quit)
           if [ -z "$FILE" ]; then
             echo "pubspec.yaml not found"
