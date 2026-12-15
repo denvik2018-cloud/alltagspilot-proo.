@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -15,28 +16,34 @@ jobs:
         with:
           channel: stable
 
-      - name: Extract project
-        id: project
+      - name: Extract source
         run: |
-          mkdir -p app
-          unzip -o AlltagsPilot_Pro_Flutter_MVP.zip -d app
-          FILE=$(find app -name pubspec.yaml -print -quit)
+          mkdir -p source
+          unzip -o AlltagsPilot_Pro_Flutter_MVP.zip -d source
+          FILE=$(find source -name pubspec.yaml -print -quit)
           if [ -z "$FILE" ]; then
-            echo "pubspec.yaml not found!"
-            find app -maxdepth 4 -type f
+            echo "pubspec.yaml not found"
             exit 1
           fi
-          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
+          echo "SOURCE_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
+      - name: Create Android project
+        run: flutter create --platforms=android --org de.alltagspilot --project-name alltagspilot_pro app
+
+      - name: Copy app files
+        run: |
+          cp "$SOURCE_DIR/pubspec.yaml" app/pubspec.yaml
+          cp "$SOURCE_DIR/lib/main.dart" app/lib/main.dart
 
       - name: Install dependencies
-        working-directory: ${{ steps.project.outputs.dir }}
+        working-directory: app
         run: flutter pub get
 
       - name: Build APK
-        working-directory: ${{ steps.project.outputs.dir }}
+        working-directory: app
         run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
           name: AlltagsPilot-Pro-APK
-          path: ${{ steps.project.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
